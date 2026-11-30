@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import System
+from Blp import ConnectionState
 from Blp import FieldError as NetFieldError
 from Blp import IntradayEventType, RequestFieldException
 from Blp import RequestSecurityException, RequestTimeoutException
@@ -592,6 +593,26 @@ def test_exit_disposes_once(monkeypatch):
     dispose_live_clients()
     assert closed.dispose_cnt == 1
     assert left_open.dispose_cnt == 1
+
+
+@pytest.mark.parametrize(('member', 'expected'), [
+    (ConnectionState.Open, 'open'),
+    (ConnectionState.Reconnecting, 'reconnecting'),
+    (ConnectionState.Terminated, 'terminated'),
+    ])
+def test_connection_state_is_lower_case_name(monkeypatch, member, expected):
+    """Verify connection_state reads the client's state at each call, as
+    the member's name in lower case.
+
+    Mutation: the enum returned as is, its int value returned, or the
+        state copied once at connect.
+    Oracle: each blp-net member and its name lower-cased by hand, set on
+        the stub after connect.
+    """
+    client = StubClient()
+    session = connect(monkeypatch, client)
+    client.ConnectionState = member
+    assert session.connection_state == expected
 
 
 def row_list(*rows: Any) -> List[IReadOnlyDictionary[String, Object]]:

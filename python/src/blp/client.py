@@ -799,6 +799,19 @@ class Blp:
         live_clients.discard(self.client)
         self.client.Dispose()
 
+    @property
+    def connection_state(self) -> str:
+        """The session's connection as of its latest status event, whether or
+        not a request is pending. Safe to read from any thread.
+
+        Returns
+        -------
+        str
+            'open', 'reconnecting' while the SDK restores a lost connection,
+            or 'terminated' after the session ends, which is final.
+        """
+        return str(self.client.ConnectionState).lower()
+
     def get_reference_data(
         self,
         tickers: str | list[str],

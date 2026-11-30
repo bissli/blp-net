@@ -181,8 +181,9 @@ pythonnet. It keeps the Python blp import name and API. `Blp` offers
 `get_reference_data`, `get_historical`, `get_intraday_tick`,
 `get_intraday_bar`, `get_screener` and `bql`, whose responses give the
 same `as_dict` and `as_dataframe` shapes, with opendate dates and times.
-`Subscription` streams live market data. A keyword the library lacks,
-such as `decimal_places`, raises `TypeError`.
+`Blp.connection_state` reads `'open'`, `'reconnecting'` or
+`'terminated'`. `Subscription` streams live market data. A keyword the
+library lacks, such as `decimal_places`, raises `TypeError`.
 
 Importing `blp` loads `Blp.dll` from the directory that `BLP_NET_DIR`
 names, else from the `lib` folder inside the installed package.
