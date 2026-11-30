@@ -34,6 +34,12 @@ public sealed class BlpClient : IDisposable
     }
 
     /// <summary>
+    /// The session's connection as of its latest status event, whether or not a request
+    /// is pending. Safe to read from any thread.
+    /// </summary>
+    public ConnectionState ConnectionState => _dispatcher.ConnectionState;
+
+    /// <summary>
     /// Starts a session on localhost:8194 with OS logon, and checks it with one
     /// reference data request.
     /// </summary>

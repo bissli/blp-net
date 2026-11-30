@@ -76,7 +76,9 @@ foreach (var row in history.Rows["IBM US Equity"])
 
 `ConnectAsync` starts a session on `localhost:8194` with OS logon and
 checks it with one reference data request. One client serves any number
-of concurrent requests.
+of concurrent requests. `client.ConnectionState` reads `Open`,
+`Reconnecting` while the SDK restores a lost connection, or `Terminated`
+after the session ends, with or without a request pending.
 
 ```csharp
 using Blp.Bql;

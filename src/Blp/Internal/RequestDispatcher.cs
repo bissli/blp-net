@@ -23,6 +23,13 @@ internal sealed class RequestDispatcher(
     private readonly TimeSpan? _totalTimeout = totalTimeout;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly ConcurrentDictionary<CorrelationID, PendingRequest> _pending = new();
+    private volatile ConnectionState _connectionState = ConnectionState.Open;
+
+    /// <summary>
+    /// The session's connection as of the latest SESSION_STATUS event. Safe to read from
+    /// any thread.
+    /// </summary>
+    public ConnectionState ConnectionState => _connectionState;
 
     /// <summary>
     /// Waits for the response to correlationId, which must not be pending.
@@ -100,8 +107,9 @@ internal sealed class RequestDispatcher(
 
     /// <summary>Hands one session event to the request it answers.</summary>
     /// <param name="sessionEvent">
-    /// Any event. A response or request status for no pending request is dropped, and a
-    /// SessionTerminated status fails every pending request.
+    /// Any event. A response or request status for no pending request is dropped. A
+    /// session status sets <see cref="ConnectionState"/>, and SessionTerminated fails
+    /// every pending request.
     /// </param>
     public void Dispatch(Event sessionEvent)
     {
@@ -121,6 +129,25 @@ internal sealed class RequestDispatcher(
 
                 break;
             case Event.EventType.SESSION_STATUS:
+                // The state is set before FailAll, so a caller that catches the failure
+                // reads Terminated.
+                foreach (var message in sessionEvent)
+                {
+                    var messageType = message.MessageType;
+                    if (messageType.Equals(ElementNames.SessionConnectionDown))
+                    {
+                        _connectionState = ConnectionState.Reconnecting;
+                    }
+                    else if (messageType.Equals(ElementNames.SessionConnectionUp))
+                    {
+                        _connectionState = ConnectionState.Open;
+                    }
+                    else if (messageType.Equals(ElementNames.SessionTerminated))
+                    {
+                        _connectionState = ConnectionState.Terminated;
+                    }
+                }
+
                 if (sessionEvent.Any(
                     message => message.MessageType.Equals(ElementNames.SessionTerminated)))
                 {

@@ -2,6 +2,7 @@ using Bloomberglp.Blpapi;
 using Blp.Bql;
 using Blp.Internal;
 using Blp.Tests.Bql;
+using Blp.Tests.Subscriptions;
 
 namespace Blp.Tests;
 
@@ -100,6 +101,42 @@ public class BlpClientTests
             ["ReferenceDataRequest", "sendQuery", "sendQuery"], session.RequestOperations);
         Assert.Equal(
             ["//blp/refdata", "//blp/bqlsvc", "//blp/bqlsvc"], session.OpenedServices);
+    }
+
+    /// <summary>
+    /// With no request pending, each session status event sets ConnectionState:
+    /// ConnectionDown to Reconnecting, ConnectionUp to Open, SessionTerminated to
+    /// Terminated.
+    /// </summary>
+    /// <remarks>
+    /// Mutation: ConnectionDown taken as Terminated, ConnectionUp ignored so the state
+    /// stays Reconnecting, or SessionTerminated left unrecorded with nothing pending.
+    /// Oracle: the state the request names for each event, read after each one from a
+    /// recording session that emits them in turn.
+    /// </remarks>
+    [Fact]
+    public async Task SessionStatusEventsSetConnectionState()
+    {
+        var session = new RecordingSession();
+        using var client = await Connect(session);
+        string[] messageTypes = [
+            "SessionConnectionDown", "SessionConnectionUp", "SessionConnectionDown",
+            "SessionTerminated",
+        ];
+        List<ConnectionState> states = [client.ConnectionState];
+
+        foreach (string messageType in messageTypes)
+        {
+            session.Handler?.Invoke(MarketDataEvents.Session(messageType), null!);
+            states.Add(client.ConnectionState);
+        }
+
+        Assert.Equal(
+            [
+                ConnectionState.Open, ConnectionState.Reconnecting, ConnectionState.Open,
+                ConnectionState.Reconnecting, ConnectionState.Terminated,
+            ],
+            states);
     }
 
     private static Task<BlpClient> Connect(RecordingSession session) =>
