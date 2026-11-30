@@ -807,7 +807,7 @@ class Blp:
         Returns
         -------
         str
-            'open', 'reconnecting' while the SDK restores a lost connection,
+            'open', 'reconnecting' from a lost connection until it returns,
             or 'terminated' after the session ends, which is final.
         """
         return str(self.client.ConnectionState).lower()

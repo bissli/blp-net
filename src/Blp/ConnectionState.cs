@@ -9,8 +9,9 @@ public enum ConnectionState
     Open,
 
     /// <summary>
-    /// SessionConnectionDown arrived and the SDK is reconnecting. SessionConnectionUp
-    /// returns the state to Open.
+    /// SessionConnectionDown arrived. SessionConnectionUp returns the state to Open.
+    /// The SDK reconnects only where AutoRestartOnDisconnection is set, and this
+    /// client leaves it at its default, false.
     /// </summary>
     Reconnecting,
 
